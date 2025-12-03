@@ -1,0 +1,41 @@
+name: Build and Deploy
+
+# Trigger only on pushes to the main branch
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.9'
+
+      - name: Install Dependencies
+        run: |
+          pip install -r requirements.txt
+
+      - name: Build Application Binary
+        # This creates the 'dist/hello_world' file required by your Dockerfile
+        run: |
+          pyinstaller --onefile hello_world.py
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v2
+        with:
+          username: ${{ secrets.DOCKER_LOGIN }}
+          password: ${{ secrets.DOCKER_PWD }}
+
+      - name: Build and Push Docker Image
+        uses: docker/build-push-action@v4
+        with:
+          context: .
+          push: true
+          # Uses your Docker Hub username secret to tag the image correctly
+          tags: ${{ secrets.DOCKER_LOGIN }}/hello-world-app:latest
